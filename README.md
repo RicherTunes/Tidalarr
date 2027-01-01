@@ -41,13 +41,13 @@ Tidalarr builds on the shared [Lidarr.Plugin.Common](https://github.com/RicherTu
 
 ### Prerequisites
 
-- Lidarr **v3.1.2.4913** or higher on the **plugins/nightly branch** (`.NET 8` image, e.g. `pr-plugins-3.1.2.4913`). The declared minimum is checked against the package's compiled host references.
+- Lidarr **v3.1.2.4913** or higher on the **plugins/nightly branch** (`.NET 8` image, e.g. `pr-plugins-3.1.2.4913`). The package is compiled against that minimum host version.
 - A Tidal subscription (HiFi or HiFi Plus for lossless/hi-res quality).
 
 ### Install via the Lidarr UI
 
-1. **Settings → Plugins** → paste `https://github.com/RicherTunes/Tidalarr` → **Install** → restart Lidarr.
-2. Add **Tidalarr** under **Settings → Indexers** and **Settings → Download Clients**.
+1. **Settings → Plugins** → paste `https://github.com/RicherTunes/Tidalarr` → install Tidalarr **v1.3.1 or later** → restart Lidarr.
+2. Add **Tidalarr** under **Settings → Indexers** and **Settings → Download Clients**, then add **Tidalarr Favorites** under **Settings → Import Lists**.
 3. Complete the Tidal OAuth 2.0 PKCE sign-in from the plugin settings.
 
 To build from source, see the [Getting Started](#getting-started) section below.
@@ -85,7 +85,7 @@ Settings are available in the Lidarr UI under the plugin's Settings panel. Advan
 
 ### Import list settings (Tidalarr Favorites)
 
-Add under **Settings → Import Lists → Add → Tidalarr Favorites** to mirror your Tidal favorites into Lidarr. Authentication is shared with the indexer — authenticate the Tidalarr indexer first, then this import list reuses the same session (no separate login).
+Add under **Settings → Import Lists → Add → Tidalarr Favorites** to mirror your Tidal favorites into Lidarr. Tidalarr v1.3.1 includes the packaged import list. Authentication is shared with the indexer — authenticate the Tidalarr indexer first, then this import list reuses the same session (no separate login).
 
 | Setting | Default | Range | Description |
 |---|---|---|---|

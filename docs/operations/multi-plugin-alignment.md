@@ -24,9 +24,11 @@ Add or update the following fields in `plugin.json`:
   "version": "<semver>",
   "apiVersion": "1.x",
   "commonVersion": "<common-submodule-sha-or-tag>",
-  "minHostVersion": "3.0.0.4855"
+  "minHostVersion": "<minimum-version-of-compiled-host-references>"
 }
 ```
+
+Set `minHostVersion` to the oldest Lidarr version used to compile the shipped host references. A lower manifest value does not make newer compiled references compatible with older hosts.
 
 Run `./scripts/ci.ps1` to confirm the manifest matches and the shared library version is correct.
 

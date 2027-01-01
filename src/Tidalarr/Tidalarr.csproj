@@ -118,6 +118,12 @@
     </None>
   </ItemGroup>
 
+  <!-- Lidarr 3.2 no longer ships ProtectedData. Merge the portable NuGet
+       implementation with Common so the plugin has no external host reference. -->
+  <ItemGroup>
+    <PluginPackagingAdditionalMerge Include="$(TargetDir)System.Security.Cryptography.ProtectedData.dll" />
+  </ItemGroup>
+
   <!-- ILRepack: Import task definition from NuGet package -->
   <UsingTask TaskName="ILRepack"
              AssemblyFile="$(PkgILRepack_Lib_MSBuild_Task)\build\ILRepack.Lib.MSBuild.Task.dll"

@@ -1,16 +1,14 @@
 name: CI
 # Gitea-primary CI. The lint job runs fast Common policy gates; the verify job
-# runs the same shared local-ci pipeline developers use locally: host assembly
+# runs the shared local-ci pipeline with digest-verified, socketless host assembly
 # extraction, build, package closure, and tests. The plugin-root GitHub Actions
 # workflow is a guarded mirror; Gitea owns the merge gate.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-  pull_request:
 jobs:
   secret-scan:
-    runs-on: ubuntu-latest
+    runs-on: richertunes-pc35
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +25,7 @@ jobs:
           /tmp/gitleaks detect --source . --no-banner --redact --exit-code 1
 
   lint:
-    runs-on: ubuntu-latest
+    runs-on: richertunes-pc35
     timeout-minutes: 30
     env:
       DOTNET_VERSION: 8.0.x
@@ -77,7 +75,7 @@ jobs:
           exit $runnerExitCode
 
   dependency-scan:
-    runs-on: ubuntu-latest
+    runs-on: richertunes-pc35
     timeout-minutes: 30
     env:
       DOTNET_VERSION: 8.0.x
@@ -122,7 +120,7 @@ jobs:
 
   verify:
     needs: [lint, secret-scan]
-    runs-on: ubuntu-latest
+    runs-on: richertunes-pc35
     timeout-minutes: 90
     env:
       DOTNET_VERSION: 8.0.x
@@ -154,20 +152,9 @@ jobs:
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
           echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
           "$HOME/.dotnet/dotnet" --version
-      # act_runner executes ubuntu-latest jobs inside the configured Docker image.
-      # The Docker socket is mounted by the runner, but node:20-bookworm does not
-      # ship the docker CLI that verify-local.ps1 invokes.
-      - name: Install Docker CLI
+      - name: Export and verify pinned Lidarr host assemblies
         shell: bash
-        run: |
-          set -e
-          if ! command -v docker >/dev/null 2>&1; then
-            apt-get update
-            apt-get install -y --no-install-recommends docker.io
-            rm -rf /var/lib/apt/lists/*
-          fi
-          docker --version
-          docker ps >/dev/null
+        run: bash scripts/ci/export-lidarr-host.sh
       - name: Full local-ci verification
         shell: bash
-        run: pwsh ./scripts/verify-local.ps1
+        run: pwsh ./scripts/verify-local.ps1 -SkipExtract

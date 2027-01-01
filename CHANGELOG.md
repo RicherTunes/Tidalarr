@@ -9,7 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Raise central and parity-direct `System.Security.Cryptography.Xml` to 8.0.5, resolving `System.Security.Cryptography.Pkcs` 8.0.2 and current high-severity NuGet audit findings on the .NET 8-compatible line.
+
+## [1.3.1] - 2027-01-01
+
+### Fixed
+
+- Merge `System.Security.Cryptography.ProtectedData` into the plugin so Lidarr releases that no longer ship this host dependency can still discover Tidalarr.
+- Ship and validate the Tidalarr Favorites import list in the v1.3.1 package for Lidarr 3.1.2.4913 and later.
+
 ### Changed
+
+- Version the package as v1.3.1 while retaining the supported Lidarr floor (`3.1.2.4913`).
 
 - Pin `ext/Lidarr.Plugin.Common` to `48e0b39c45f9edfe2a3cf38c9c298ce2c61ad5ca` to adopt Common strict-JSON Retry-After body-hint resolver and bounded full-body display (Common PR #142, 48e0b39c); plugin source remains unchanged.
 

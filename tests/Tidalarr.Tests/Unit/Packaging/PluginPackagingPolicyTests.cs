@@ -103,6 +103,40 @@ public sealed class PluginPackagingPolicyTests
 
     [PackagingFact]
     [Trait("Category", "Packaging")]
+    public void Packaged_Plugin_Should_Merge_ProtectedData_And_Expose_Favorites()
+    {
+        string packagePath = PackagingTestPaths.RequirePackagePath();
+        using ZipArchive zip = PackagingTestPaths.OpenPackageZip(packagePath);
+        PluginManifest manifest = ReadPluginJson(zip);
+        ZipArchiveEntry? main = zip.Entries.SingleOrDefault(e =>
+            string.Equals(e.FullName, manifest.Main, StringComparison.Ordinal));
+        Assert.NotNull(main);
+
+        using Stream stream = main!.Open();
+        using MemoryStream assembly = new();
+        stream.CopyTo(assembly);
+        assembly.Position = 0;
+        using PEReader pe = new(assembly);
+        MetadataReader metadata = pe.GetMetadataReader();
+
+        string[] typeNames = metadata.TypeDefinitions
+            .Select(handle =>
+            {
+                TypeDefinition type = metadata.GetTypeDefinition(handle);
+                return $"{metadata.GetString(type.Namespace)}.{metadata.GetString(type.Name)}";
+            })
+            .ToArray();
+        Assert.Contains("Tidalarr.Integration.LidarrNative.TidalFavoritesImportList", typeNames);
+        Assert.Contains("Lidarr.Plugin.Common.Security.TokenProtection.DpapiTokenProtector", typeNames);
+
+        string[] references = metadata.AssemblyReferences
+            .Select(handle => metadata.GetString(metadata.GetAssemblyReference(handle).Name))
+            .ToArray();
+        Assert.DoesNotContain("System.Security.Cryptography.ProtectedData", references);
+    }
+
+    [PackagingFact]
+    [Trait("Category", "Packaging")]
     public void Package_Host_References_Should_Not_Exceed_Declared_312_Floor()
     {
         Version expectedFloor = new(3, 1, 2, 4913);

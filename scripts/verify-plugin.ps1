@@ -22,7 +22,14 @@ $manifest = Get-Content -Path $manifestPath -Raw | ConvertFrom-Json
 
 $commonVersionMatch = Select-String -Path $commonCsproj -Pattern '<Version>(?<ver>[^<]+)</Version>' | Select-Object -First 1
 if (-not $commonVersionMatch) {
-    throw "Unable to locate <Version> element in Lidarr.Plugin.Common.csproj"
+    $commonRoot = Split-Path -Path (Split-Path -Path $commonCsproj -Parent) -Parent
+    $commonVersionProps = Join-Path $commonRoot 'Directory.Build.props'
+    if (Test-Path $commonVersionProps) {
+        $commonVersionMatch = Select-String -Path $commonVersionProps -Pattern '<Version>(?<ver>[^<]+)</Version>' | Select-Object -First 1
+    }
+}
+if (-not $commonVersionMatch) {
+    throw "Unable to locate <Version> in Lidarr.Plugin.Common.csproj or its Directory.Build.props"
 }
 $commonVersion = $commonVersionMatch.Matches[0].Groups['ver'].Value.Trim()
 
