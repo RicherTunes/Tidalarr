@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Raise central and parity-direct `System.Security.Cryptography.Xml` to 8.0.5, resolving `System.Security.Cryptography.Pkcs` 8.0.2 and current high-severity NuGet audit findings on the .NET 8-compatible line.
+
 ## [1.3.1] - 2027-01-01
 
 ### Fixed

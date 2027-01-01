@@ -5,6 +5,8 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $workflowPath = Join-Path $repoRoot '.gitea\workflows\ci.yml'
 $verifyLocalPath = Join-Path $repoRoot 'scripts\verify-local.ps1'
+$exportHostPath = Join-Path $repoRoot 'scripts\ci\export-lidarr-host.sh'
+$hostAssemblyManifestPath = Join-Path $repoRoot 'scripts\ci\lidarr-host-sha256.txt'
 $failures = New-Object System.Collections.Generic.List[string]
 $runnerOwnedScriptPattern = '(ecosystem-parity-lint|lint-date-parsing|lint-sync-over-async|lint-test-traits|lint-doc-script-refs|lint-gitea-secret-scan)\.ps1'
 $runnerSkipSwitchPattern = '-(SkipDateParsing|SkipSyncOverAsync|SkipTestTraits|SkipEcosystemParity|SkipVersionContract|SkipPluginContractTests|SkipDocRefs|SkipGiteaSecretScan)\b'
@@ -29,6 +31,7 @@ if ($failures.Count -eq 0) {
         -not $_.TrimStart().StartsWith('#')
     }) -join "`n")
     $verifyLocal = Get-Content -LiteralPath $verifyLocalPath -Raw
+    $exportHost = if (Test-Path -LiteralPath $exportHostPath) { Get-Content -LiteralPath $exportHostPath -Raw } else { '' }
 
     Assert-Condition ($content -match '(?m)^\s*verify:\s*$') `
         'Gitea CI must include a verify job, not only lint.'
@@ -46,8 +49,39 @@ if ($failures.Count -eq 0) {
         'Gitea lint job must not pass skip switches to the shared Common lint runner.'
     Assert-Condition ($content -notmatch '-SkipTests') `
         'Gitea verify job must not skip tests.'
-    Assert-Condition ($content -notmatch '-Skip[A-Za-z]*|-NoRestore') `
-        'Gitea verify job must not pass skip/fast-iteration switches to verify-local.ps1.'
+    Assert-Condition (Test-Path -LiteralPath $exportHostPath) `
+        'Gitea verify job must have the pinned socketless host-assembly exporter.'
+    Assert-Condition (Test-Path -LiteralPath $hostAssemblyManifestPath) `
+        'Gitea verify job must have the expected host-assembly SHA-256 manifest.'
+    Assert-Condition ($exportHost -match 'ghcr\.io/hotio/lidarr@sha256:[0-9a-f]{64}') `
+        'Host-assembly export must use a digest-pinned Lidarr image.'
+    Assert-Condition ($exportHost -match 'sha256sum\s+-c' -and $exportHost -match 'crane_sha') `
+        'Host-assembly export must verify the pinned crane download and assembly hashes.'
+    Assert-Condition ($exportHost -match 'test\s+-s\s+.*Lidarr\.Core\.dll') `
+        'Host-assembly export must fail if the required host assembly is missing.'
+
+    $exportStepName = '- name: Export and verify pinned Lidarr host assemblies'
+    $verifyStepName = '- name: Full local-ci verification'
+    $exportStepIndex = $content.IndexOf($exportStepName, [StringComparison]::Ordinal)
+    $verifyStepIndex = $content.IndexOf($verifyStepName, [StringComparison]::Ordinal)
+    $exportStepBeforeVerify = $false
+    if ($exportStepIndex -ge 0 -and $verifyStepIndex -gt $exportStepIndex) {
+        $exportStepContent = $content.Substring($exportStepIndex, $verifyStepIndex - $exportStepIndex)
+        $exportStepBeforeVerify = $exportStepContent -match 'bash\s+scripts/ci/export-lidarr-host\.sh'
+    }
+    Assert-Condition $exportStepBeforeVerify `
+        'Pinned host-assembly export and validation must run before verify-local.ps1.'
+
+    $verifyInvocationPattern = '(?m)^\s*run:\s*pwsh\s+\./scripts/verify-local\.ps1(?<arguments>[^\r\n]*)$'
+    $verifyInvocations = [regex]::Matches($content, $verifyInvocationPattern)
+    $skipExtractCount = [regex]::Matches($content, '-SkipExtract\b').Count
+    $otherSkipSwitch = $content -match '-Skip(?!Extract\b)[A-Za-z]*\b|-NoRestore\b'
+    $exactVerifiedSkipExtract = $false
+    if ($verifyInvocations.Count -eq 1 -and $skipExtractCount -eq 1 -and -not $otherSkipSwitch) {
+        $exactVerifiedSkipExtract = $verifyInvocations[0].Groups['arguments'].Value.Trim() -ceq '-SkipExtract' -and $exportStepBeforeVerify
+    }
+    Assert-Condition $exactVerifiedSkipExtract `
+        'Only the direct verify-local.ps1 -SkipExtract call is allowed, after pinned export validation; extra or misplaced skip switches are forbidden.'
     Assert-Condition ($content -notmatch '(?m)^\s*continue-on-error\s*:\s*true\s*$') `
         'Gitea verify job must not be allowed to continue on failure.'
     Assert-Condition ($content -notmatch '(?m)^\s*if\s*:\s*(false|\$\{\{\s*false\s*\}\})\s*$') `
