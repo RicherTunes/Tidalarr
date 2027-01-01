@@ -4,8 +4,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $ciPath = Join-Path $repoRoot 'scripts\ci.ps1'
-$verifyLocalPath = Join-Path $repoRoot 'scripts\verify-local.ps1'
-$updateExpectedPath = Join-Path $repoRoot 'scripts\update-expected-contents.ps1'
+$projectPath = Join-Path $repoRoot 'src\Tidalarr\Tidalarr.csproj'
 $failures = New-Object System.Collections.Generic.List[string]
 
 function Assert-Condition {
@@ -20,13 +19,11 @@ function Assert-Condition {
 }
 
 Assert-Condition (Test-Path $ciPath) "Missing CI script: $ciPath"
-Assert-Condition (Test-Path $verifyLocalPath) "Missing local CI script: $verifyLocalPath"
-Assert-Condition (Test-Path $updateExpectedPath) "Missing expected-contents updater: $updateExpectedPath"
+Assert-Condition (Test-Path $projectPath) "Missing plugin project: $projectPath"
 
 if ($failures.Count -eq 0) {
     $ci = Get-Content -Raw $ciPath
-    $verifyLocal = Get-Content -Raw $verifyLocalPath
-    $updateExpected = Get-Content -Raw $updateExpectedPath
+    $project = Get-Content -Raw $projectPath
 
     Assert-Condition ($ci -match '\$pluginPackagePath\s*=\s*New-PluginPackage') `
         'CI must retain the canonical package path returned by Common New-PluginPackage.'
@@ -40,12 +37,10 @@ if ($failures.Count -eq 0) {
         'CI package failures must be fatal in the default package path, not only when CLI tests are enabled.'
     Assert-Condition ($ci -match 'catch\s*\{\s*throw\s+"Packaging step failed:') `
         'CI package failure handler must throw with a clear error message.'
-    Assert-Condition ($ci -match 'AdditionalKeepAssemblies\s+@\(''System\.Security\.Cryptography\.ProtectedData\.dll''\)') `
-        'CI packaging must retain the ProtectedData sidecar.'
-    Assert-Condition ($verifyLocal -match '(?s)PackageParams\s*=\s*@\{.*?AdditionalKeepAssemblies.*?System\.Security\.Cryptography\.ProtectedData\.dll') `
-        'Local CI must retain the ProtectedData sidecar.'
-    Assert-Condition ($updateExpected -match 'AdditionalKeepAssemblies.*System\.Security\.Cryptography\.ProtectedData\.dll') `
-        'Expected-contents updates must retain the ProtectedData sidecar before generating the manifest.'
+    Assert-Condition ($project -match 'PluginPackagingAdditionalMerge\s+Include="\$\(TargetDir\)System\.Security\.Cryptography\.ProtectedData\.dll"') `
+        'Plugin build must merge ProtectedData into the main assembly.'
+    Assert-Condition ($ci -notmatch 'AdditionalKeepAssemblies.*ProtectedData') `
+        'CI must not keep ProtectedData as an external sidecar.'
 }
 
 if ($failures.Count -gt 0) {

@@ -13,7 +13,6 @@
 # them to this REQUIRED list — they belong in FORBIDDEN below.
 Lidarr.Plugin.Tidalarr.dll
 plugin.json
-System.Security.Cryptography.ProtectedData.dll
 
 [FORBIDDEN]
 # Host-provided contract assemblies -- including these causes type-identity conflicts

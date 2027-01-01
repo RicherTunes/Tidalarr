@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Carry `System.Security.Cryptography.ProtectedData` 8.0.0 as a plugin sidecar so Lidarr releases that no longer ship this host dependency can still discover Tidalarr.
+- Merge `System.Security.Cryptography.ProtectedData` into the plugin so Lidarr releases that no longer ship this host dependency can still discover Tidalarr.
 - Ship and validate the Tidalarr Favorites import list in the v1.3.1 package for Lidarr 3.1.2.4913 and later.
 
 ### Changed

@@ -108,7 +108,7 @@ try {
         Import-Module $modulePath -Force
         $manifestPath = Join-Path $repoRoot 'plugin.json'
         $csproj = Join-Path $repoRoot 'src/Tidalarr/Tidalarr.csproj'
-        $pluginPackagePath = New-PluginPackage -Csproj $csproj -Manifest $manifestPath -Framework 'net8.0' -Configuration 'Release' -AdditionalKeepAssemblies @('System.Security.Cryptography.ProtectedData.dll')
+        $pluginPackagePath = New-PluginPackage -Csproj $csproj -Manifest $manifestPath -Framework 'net8.0' -Configuration 'Release'
     } catch {
         throw "Packaging step failed: $_"
     }

@@ -118,10 +118,10 @@
     </None>
   </ItemGroup>
 
-  <!-- Lidarr 3.2 no longer ships ProtectedData. Common references it for DPAPI
-       token protection, so retain the portable NuGet assembly as a plugin sidecar. -->
+  <!-- Lidarr 3.2 no longer ships ProtectedData. Merge the portable NuGet
+       implementation with Common so the plugin has no external host reference. -->
   <ItemGroup>
-    <PluginPackagingAdditionalKeep Include="$(TargetDir)System.Security.Cryptography.ProtectedData.dll" />
+    <PluginPackagingAdditionalMerge Include="$(TargetDir)System.Security.Cryptography.ProtectedData.dll" />
   </ItemGroup>
 
   <!-- ILRepack: Import task definition from NuGet package -->

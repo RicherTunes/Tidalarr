@@ -186,7 +186,6 @@ if (-not $NoBuild) {
             -Manifest $manifestPath `
             -Framework 'net8.0' `
             -Configuration $Configuration `
-            -AdditionalKeepAssemblies @('System.Security.Cryptography.ProtectedData.dll') `
             -ResolveEntryPoints
         Write-Host "✅ Package created: $packagePath" -ForegroundColor Green
 
