@@ -12,14 +12,28 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$sharedUpdater = Join-Path $repoRoot 'ext/Lidarr.Plugin.Common/scripts/update-plugin-expected-contents.ps1'
+$commonRoot = Join-Path $repoRoot 'ext/Lidarr.Plugin.Common'
+$pluginPack = Join-Path $commonRoot 'tools/PluginPack.psm1'
+$generator = Join-Path $commonRoot 'scripts/generate-expected-contents.ps1'
 
-& $sharedUpdater `
-    -RepoPath $repoRoot `
-    -Csproj 'src/Tidalarr/Tidalarr.csproj' `
+Import-Module $pluginPack -Force
+$zipPath = New-PluginPackage `
+    -Csproj (Join-Path $repoRoot 'src/Tidalarr/Tidalarr.csproj') `
+    -Manifest (Join-Path $repoRoot 'plugin.json') `
+    -Framework 'net8.0' `
+    -Configuration 'Release' `
     -RequireCanonicalAbstractions `
-    -Update:$Update `
-    -Check:$Check
+    -AdditionalKeepAssemblies @('System.Security.Cryptography.ProtectedData.dll')
+
+$generatorArgs = @{
+    ZipPath = $zipPath
+    ManifestPath = (Join-Path $repoRoot 'packaging/expected-contents.txt')
+    PluginName = 'Tidalarr'
+}
+if ($Update) { $generatorArgs['Update'] = $true }
+if ($Check) { $generatorArgs['Check'] = $true }
+
+& $generator @generatorArgs
 
 $lastExitCodeVariable = Get-Variable -Name LASTEXITCODE -Scope Global -ErrorAction SilentlyContinue
 if ($lastExitCodeVariable -and $null -ne $lastExitCodeVariable.Value -and $lastExitCodeVariable.Value -ne 0) {

@@ -35,7 +35,7 @@ The script copies the unpacked plugin into `/config/plugins/<PluginId>`, preserv
 ### Manual copy (alternative)
 
 ```powershell
-Expand-Archive -Path src/Tidalarr/artifacts/packages/tidalarr-1.2.9-net8.0.zip -DestinationPath artifacts/deploy/Tidalarr -Force
+Expand-Archive -Path src/Tidalarr/artifacts/packages/tidalarr-1.3.1-net8.0.zip -DestinationPath artifacts/deploy/Tidalarr -Force
 # Remove the existing plugin folder on the host, then copy the extracted contents in.
 ```
 
@@ -49,6 +49,7 @@ Expand-Archive -Path src/Tidalarr/artifacts/packages/tidalarr-1.2.9-net8.0.zip -
    ```
 
 3. Confirm the plugin shows up under `Settings → Plugins` and the version matches the current release (see `VERSION` file at the repo root).
+4. Confirm `Tidalarr Favorites` appears under `Settings → Import Lists → Add` and `System.Security.Cryptography.ProtectedData.dll` is present beside the plugin DLL in the package.
 
 ## 5. Regression checks
 

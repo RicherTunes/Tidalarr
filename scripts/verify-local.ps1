@@ -43,6 +43,7 @@ try {
             'tests/Tidalarr.Parity.Tests/Tidalarr.Parity.Tests.csproj'
         )
         ExpectedContentsFile = 'packaging/expected-contents.txt'
+        PackageParams       = @{ AdditionalKeepAssemblies = @('System.Security.Cryptography.ProtectedData.dll') }
         WarningBudget        = 100
         WarningBudgetMetric  = 'UniqueDiagnostics'
         WarningBudgetEnforce = $true

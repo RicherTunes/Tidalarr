@@ -103,6 +103,44 @@ public sealed class PluginPackagingPolicyTests
 
     [PackagingFact]
     [Trait("Category", "Packaging")]
+    public void Packaged_Plugin_Should_Expose_Favorites_And_Not_Require_Host_ProtectedData()
+    {
+        string packagePath = PackagingTestPaths.RequirePackagePath();
+        using ZipArchive zip = PackagingTestPaths.OpenPackageZip(packagePath);
+        PluginManifest manifest = ReadPluginJson(zip);
+        HashSet<string> packageFiles = zip.Entries
+            .Select(entry => Path.GetFileName(entry.FullName))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("System.Security.Cryptography.ProtectedData.dll", packageFiles);
+
+        ZipArchiveEntry? main = zip.Entries.SingleOrDefault(e =>
+            string.Equals(e.FullName, manifest.Main, StringComparison.Ordinal));
+        Assert.NotNull(main);
+
+        using Stream stream = main!.Open();
+        using MemoryStream assembly = new();
+        stream.CopyTo(assembly);
+        assembly.Position = 0;
+        using PEReader pe = new(assembly);
+        MetadataReader metadata = pe.GetMetadataReader();
+
+        string[] typeNames = metadata.TypeDefinitions
+            .Select(handle =>
+            {
+                TypeDefinition type = metadata.GetTypeDefinition(handle);
+                return $"{metadata.GetString(type.Namespace)}.{metadata.GetString(type.Name)}";
+            })
+            .ToArray();
+        Assert.Contains("Tidalarr.Integration.LidarrNative.TidalFavoritesImportList", typeNames);
+
+        string[] references = metadata.AssemblyReferences
+            .Select(handle => metadata.GetString(metadata.GetAssemblyReference(handle).Name))
+            .ToArray();
+        Assert.Contains("System.Security.Cryptography.ProtectedData", references);
+    }
+
+    [PackagingFact]
+    [Trait("Category", "Packaging")]
     public void Package_Host_References_Should_Not_Exceed_Declared_312_Floor()
     {
         Version expectedFloor = new(3, 1, 2, 4913);
